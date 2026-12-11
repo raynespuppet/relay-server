@@ -137,6 +137,18 @@ io.on('connection', (socket) => {
     }
 
     devices.set(code, device);
+    // If registering a client and any controller is already online, notify the new client immediately
+    if (type === 'client') {
+      for (const [, d] of devices.entries()) {
+        if (d.online && d.type === 'controller') {
+          socket.emit('controller-online', {
+            controllerName: d.controllerName || d.hostname || d.code,
+            code: d.code
+          });
+          break;
+        }
+      }
+    }
     const logParts = [`[RELAY] ${code} registered as ${type} (${hostname})`];
     if (stableId) logParts.push(`stableId=${stableId}`);
     if (userLabel) logParts.push(`userLabel=${userLabel}`);
