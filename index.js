@@ -223,6 +223,18 @@ io.on('connection', (socket) => {
     }
   });
 
+  // Forward live webcam frames from client to connected controllers
+  socket.on('camera-frame', ({ frame }) => {
+    if (device && device.type === 'client' && frame) {
+      io.emit('camera-frame-from-client', {
+        fromCode: device.code,
+        fromHostname: device.hostname,
+        fromStableId: device.stableId,
+        frame
+      });
+    }
+  });
+
   socket.on('disconnect', () => {
     const disconnectingType = device?.type;
     const disconnectingControllerName = device?.controllerName || device?.hostname;
