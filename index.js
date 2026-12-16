@@ -8,6 +8,7 @@ const server = http.createServer(app);
 
 const io = new Server(server, {
   cors: { origin: '*' },
+  maxHttpBufferSize: 1e7,
   pingInterval: 25000,
   pingTimeout: 30000
 });
@@ -171,8 +172,11 @@ io.on('connection', (socket) => {
     });
 
     if (type === 'controller') {
+      socket.join('controllers');
       const ctrlName = device.controllerName || device.hostname || code;
       io.emit('controller-online', { controllerName: ctrlName, code: device.code });
+    } else if (type === 'client') {
+      socket.join('clients');
     }
   });
 
@@ -228,7 +232,7 @@ io.on('connection', (socket) => {
         device.userOffline = userOffline;
       }
       const displayName = device.customName || device.userLabel || device.hostname;
-      io.emit('command-result-from-client', {
+      io.to('controllers').emit('command-result-from-client', {
         fromCode: device.code,
         fromHostname: device.hostname,
         fromStableId: device.stableId,
@@ -245,7 +249,7 @@ io.on('connection', (socket) => {
 
   socket.on('camera-frame', ({ frame }) => {
     if (device && device.type === 'client' && frame) {
-      io.emit('camera-frame-from-client', {
+      io.to('controllers').emit('camera-frame-from-client', {
         fromCode: device.code,
         fromHostname: device.hostname,
         fromStableId: device.stableId,
@@ -271,6 +275,9 @@ io.on('connection', (socket) => {
         setTimeout(() => {
           if (!d.online) {
             devices.delete(code);
+            if (d.stableId && stableIdMap.get(d.stableId) === code) {
+              stableIdMap.delete(d.stableId);
+            }
           }
         }, 60000);
         break;
