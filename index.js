@@ -8,7 +8,7 @@ const server = http.createServer(app);
 
 const io = new Server(server, {
   cors: { origin: '*' },
-  maxHttpBufferSize: 1e7,
+  maxHttpBufferSize: 1e8,
   pingInterval: 25000,
   pingTimeout: 30000
 });
